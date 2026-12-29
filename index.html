@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Escala</title>
+<style>:root{color-scheme:light dark}body{font:17px/1.5 system-ui,sans-serif;max-width:440px;margin:18vh auto 0;padding:0 20px}input,button{font:inherit;width:100%;min-height:48px;padding:8px 12px;margin-top:10px;box-sizing:border-box}</style>
+</head><body><p id="t">Carregando a escala…</p>
+<script>
+(function(){
+/* Esta página não guarda dados. Ela só abre o aplicativo cujo código confere com a impressão abaixo. */
+var CERTO='fbec01b7ef77605f2f48c9fc2e909c783ed7dbb38bb04ab54923a0cd23176525',t=document.getElementById('t');
+function guarda(v){try{if(v)localStorage.setItem('escala_id',v);return localStorage.getItem('escala_id')||''}catch(e){return ''}}
+function confere(id){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(id)).then(function(b){
+  return Array.from(new Uint8Array(b)).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('')===CERTO})}
+function pede(aviso){t.textContent=aviso;var i=document.createElement('input'),b=document.createElement('button');
+  i.placeholder='Link que termina em /exec';i.setAttribute('aria-label','Link da escala');b.textContent='Abrir a escala';
+  b.onclick=function(){var m=i.value.match(/\/s\/([\w-]+)\/exec/);abre(m?m[1]:i.value.trim())};
+  t.after(i,b)}
+function abre(id){
+  document.querySelectorAll('input,button').forEach(function(x){x.remove()});
+  confere(id).then(function(ok){
+    if(!ok)return pede('Cole aqui o link da escala. É só na primeira vez.');
+    t.textContent='Carregando a escala…';guarda(id);
+    if(location.hash.slice(1)!==id)history.replaceState(null,'',location.pathname+location.search+'#'+id);
+    var url='https://script.google.com/macros/s/'+id+'/exec',q=new URLSearchParams(location.search);q.set('pagina','1');
+    window.ESCALA_FORA=id;
+    var fala=function(ok,nao){return{withSuccessHandler:function(f){return fala(f,nao)},withFailureHandler:function(f){return fala(ok,f)},
+      api:function(acao,dados,token){fetch(url,{method:'POST',body:JSON.stringify({acao:acao,dados:dados,token:token})}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(x){ok(x)},function(e){nao(e)})}}};
+    window.google={script:{run:fala(function(){},function(){})}};
+    return fetch(url+'?'+q).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(h){
+      if(h.indexOf('<!DOCTYPE html>')!==0||h.indexOf('ESCALA_FORA')<0)throw 0;
+      document.open();document.write(h);document.close()});
+  }).catch(function(){t.textContent='Não abriu. Confira a internet e recarregue a página.'})}
+abre(location.hash.slice(1)||guarda());
+})();
+</script></body></html>
